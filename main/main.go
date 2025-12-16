@@ -1,23 +1,30 @@
 package main
 
 import (
+	"context"
+	"log"
 	"net/http"
+	"os"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
+	router "github.com/mainakg-dev/renderx"
+	"github.com/mainakg-dev/renderx/db"
+	"github.com/mainakg-dev/renderx/db/sqlc"
 )
 
 func main() {
-	r := chi.NewRouter()
 
-	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"https://localhost:3000"},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowCredentials: true,
-		MaxAge:           300,
-	}))
-	r.Use(middleware.Logger)
+	ctx := context.Background()
 
-	http.ListenAndServe(":3001", r)
+	pool, err := db.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer pool.Close()
+
+	queries := sqlc.New(pool)
+
+	router := router.NewRouter(queries)
+
+	log.Println("API listening on :8080")
+	log.Fatal(http.ListenAndServe(":8080", router))
 }

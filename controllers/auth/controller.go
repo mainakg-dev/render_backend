@@ -1,7 +1,9 @@
 package auth_c
 
 import (
+	"fmt"
 	"net/http"
+	"os"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -38,4 +40,29 @@ func (c *Controller) GetByEmail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	helper.JSON(w, http.StatusOK, resp)
+}
+
+func (c *Controller) GitHubLogin(w http.ResponseWriter, r *http.Request) {
+	url := fmt.Sprintf(
+		"https://github.com/login/oauth/authorize?client_id=%s&scope=repo user",
+		os.Getenv("GITHUB_CLIENT_ID"),
+	)
+
+	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
+}
+
+func (c *Controller) GitHubCallback(w http.ResponseWriter, r *http.Request) {
+	code := r.URL.Query().Get("code")
+	if code == "" {
+		helper.JSON(w, 400, map[string]string{"error": "missing code"})
+		return
+	}
+
+	user, err := c.service.LoginWithGitHub(r.Context(), code)
+	if err != nil {
+		helper.JSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
+
+	helper.JSON(w, 200, user)
 }
