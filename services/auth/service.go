@@ -10,6 +10,7 @@ import (
 type Service struct {
 	q      *sqlc.Queries
 	github *internal.Client
+	user *auth_s.
 }
 
 func New(q *sqlc.Queries) *Service {
